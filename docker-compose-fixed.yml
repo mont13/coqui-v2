@@ -1,0 +1,54 @@
+services:
+  # Service pro stažení modelu
+  tts-downloader:
+    image: ghcr.io/coqui-ai/tts
+    volumes:
+      - tts_models:/root/.local/share/tts
+    command:
+      - --model_name
+      - tts_models/multilingual/multi-dataset/xtts_v2
+      - --text
+      - "Inicializace modelu pro stažení"
+      - --speaker_idx
+      - "Ludvig Milivoj"
+      - --language_idx
+      - "cs"
+      - --out_path
+      - /tmp/init.wav
+    profiles:
+      - setup
+
+  # Hlavní TTS server - OPRAVENÁ VERZE pro XTTS v2
+  tts-server:
+    image: ghcr.io/coqui-ai/tts
+    ports:
+      - "5002:5002"
+    volumes:
+      - tts_models:/root/.local/share/tts
+      - ./audio_output:/app/output
+    entrypoint: ["/bin/bash", "-c"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command:
+      - |
+        echo "🚀 Spouštím TTS server s XTTS v2..."
+        echo "📁 Ověřuji cesty k modelu..."
+        ls -la /root/.local/share/tts/tts_models--multilingual--multi-dataset--xtts_v2/
+        echo "🔧 Spouštím server s explicitními cestami..."
+        python3 -m TTS.server.server \
+          --model_path /root/.local/share/tts/tts_models--multilingual--multi-dataset--xtts_v2 \
+          --config_path /root/.local/share/tts/tts_models--multilingual--multi-dataset--xtts_v2/config.json \
+          --use_cuda true \
+          --port 5002
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    restart: unless-stopped
+
+volumes:
+  tts_models:
+    driver: local
