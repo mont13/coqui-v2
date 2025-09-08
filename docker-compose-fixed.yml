@@ -9,9 +9,9 @@ services:
       - tts_models/multilingual/multi-dataset/xtts_v2
       - --text
       - "Inicializace modelu pro stažení"
-      - --speaker_idx
+      - --speaker_id "male"
       - "Ludvig Milivoj"
-      - --language_idx
+      - --language_id
       - "cs"
       - --out_path
       - /tmp/init.wav
